@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import ssl
 import subprocess
 from datetime import datetime, timezone
 from typing import Any
@@ -42,24 +43,33 @@ def _cert_summary(pem: bytes, position: int) -> dict[str, Any]:
 
 
 def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
-    """Build a verified path using OpenSSL's default trust store."""
+    """Build a verified path using Python/OpenSSL's configured default trust paths."""
     if not cert_pems:
         return {"verified": False, "error": "No server certificates were captured"}
     try:
+        defaults = ssl.get_default_verify_paths()
+        if not defaults.cafile and not defaults.capath:
+            raise RuntimeError("Python reports no default CA file or CA directory")
         leaf = crypto.load_certificate(crypto.FILETYPE_PEM, cert_pems[0])
         intermediates = [
             crypto.load_certificate(crypto.FILETYPE_PEM, pem)
             for pem in cert_pems[1:]
         ]
         store = crypto.X509Store()
-        store.set_default_paths()
+        # X509Store.set_default_paths was removed in recent pyOpenSSL releases.
+        # Load the same default locations exposed by Python's ssl module instead.
+        store.load_locations(defaults.cafile, defaults.capath)
         context = crypto.X509StoreContext(store, leaf, intermediates)
         context.verify_certificate()
         chain = context.get_verified_chain()
         anchor = chain[-1].to_cryptography()
         return {
             "verified": True,
-            "trust_store": "OpenSSL default paths on this runner",
+            "trust_store": "Python ssl default verify paths on this runner",
+            "trust_store_locations": {
+                "cafile": defaults.cafile,
+                "capath": defaults.capath,
+            },
             "verified_chain_subjects": [
                 cert.to_cryptography().subject.rfc4514_string() for cert in chain
             ],
@@ -71,10 +81,10 @@ def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
                 "is_self_issued": anchor.subject == anchor.issuer,
             },
         }
-    except Exception as exc:  # verification failure is useful research evidence
+    except Exception as exc:
         return {
             "verified": False,
-            "trust_store": "OpenSSL default paths on this runner",
+            "trust_store": "Python ssl default verify paths on this runner",
             "error": f"{type(exc).__name__}: {exc}",
         }
 
@@ -115,7 +125,7 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
         "stderr": completed.stderr.decode("utf-8", errors="replace")[-12000:],
         "limitations": [
             "This is one network vantage point and one observation time.",
-            "The selected anchor depends on OpenSSL default trust paths on this runner.",
+            "The selected anchor depends on the default trust paths on this runner.",
             "Alternate valid paths and other client trust stores may select different anchors.",
             "The server-presented chain commonly omits the root; its absence here does not identify the trust anchor.",
             "This observation does not establish a globally required root set.",
