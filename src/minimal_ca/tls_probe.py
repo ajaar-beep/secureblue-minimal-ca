@@ -121,4 +121,3 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
             "This observation does not establish a globally required root set.",
         ],
     }
-}
