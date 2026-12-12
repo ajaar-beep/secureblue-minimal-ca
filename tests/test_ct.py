@@ -1,0 +1,42 @@
+from unittest.mock import Mock, patch
+
+import pytest
+import requests
+
+from minimal_ca.ct import collect_observations, query_crtsh
+
+
+@patch("minimal_ca.ct.requests.get")
+def test_query_crtsh_returns_json_rows(mock_get):
+    response = Mock()
+    response.json.return_value = [{"id": 123, "issuer_name": "Example Issuer"}]
+    response.raise_for_status.return_value = None
+    mock_get.return_value = response
+
+    rows = query_crtsh("example.com")
+
+    assert rows == [{"id": 123, "issuer_name": "Example Issuer"}]
+    response.raise_for_status.assert_called_once()
+    assert mock_get.call_args.kwargs["params"] == {"q": "example.com", "output": "json"}
+
+
+@patch("minimal_ca.ct.requests.get")
+def test_query_crtsh_rejects_non_list_response(mock_get):
+    response = Mock()
+    response.json.return_value = {"unexpected": "object"}
+    response.raise_for_status.return_value = None
+    mock_get.return_value = response
+
+    with pytest.raises(ValueError):
+        query_crtsh("example.com")
+
+
+@patch("minimal_ca.ct.query_crtsh", return_value=[{"id": 1}])
+def test_collector_labels_data_as_ct_only(mock_query):
+    result = collect_observations(["example.com"])
+
+    assert result["source_type"] == "certificate-transparency"
+    assert result["results"][0]["hostname"] == "example.com"
+    assert "not assumed" in result["results"][0]["interpretation"]
+    assert result["limitations"]
+    mock_query.assert_called_once_with("example.com")
