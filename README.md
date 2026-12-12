@@ -1,0 +1,62 @@
+# Secureblue Minimal CA
+
+A research-first project for identifying the root CA trust anchors needed by a selected set of HTTPS services.
+
+**Current status: research prototype.** This project does not modify the host trust store and does not automatically trust any certificate authority.
+
+## Initial targets
+
+- `google.com`
+- `www.google.com`
+- `ghcr.io` (GitHub Container Registry)
+
+## Evidence model
+
+The project deliberately separates three different things:
+
+1. **Observed certificates** — certificates seen in Certificate Transparency (CT) records or TLS handshakes.
+2. **Observed chains** — a particular server's presented certificate chain at a particular time and vantage point.
+3. **Trust anchors** — root certificates a client may use to validate a chain.
+
+A CT record is evidence that a certificate was issued; it does **not** prove which root a client needs. An intermediate issuer name is not a root CA. Alternate chains, cross-signing, CDN behavior, geography, and client trust-store differences can change validation outcomes.
+
+Every candidate must carry source evidence and a SHA-256 fingerprint. New roots remain candidates until a human explicitly approves them.
+
+## Quick start
+
+Requires Python 3.11+.
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -e ".[dev]"
+python -m minimal_ca collect-ct --targets targets/services.yaml --out reports/ct-observations.json
+pytest
+```
+
+The CT collector queries the public crt.sh JSON endpoint. It records certificate/issuer observations only; it does not infer or approve root trust anchors.
+
+## Repository layout
+
+- `targets/` — services in scope.
+- `src/minimal_ca/` — research tooling.
+- `policies/` — human-maintained approval and block lists.
+- `reports/` — generated research output (not authoritative policy).
+- `.github/workflows/` — scheduled, non-destructive research runs.
+
+## Safety rules
+
+- No system trust-store modification.
+- No automatic trust decisions.
+- No promotion from candidate to approved without explicit human review.
+- Preserve conflicting observations and their timestamps.
+- Treat remote data as untrusted input.
+
+## Roadmap
+
+- [x] Establish research-only repository structure.
+- [ ] Collect CT observations for initial targets.
+- [ ] Add independently sourced public TLS-chain observations.
+- [ ] Verify candidate root certificates against authoritative CA repositories.
+- [ ] Add reproducible reports and review workflow.
+- [ ] Design (but do not yet implement) an opt-in host trust-store manager.
