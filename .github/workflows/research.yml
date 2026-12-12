@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  collect-ct:
+  collect-research:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -29,8 +29,16 @@ jobs:
       - name: Collect CT observations
         run: |
           python -m minimal_ca.cli collect-ct --targets targets/services.yaml --out reports/ct-observations.json
+      - name: Probe public TLS endpoints
+        run: |
+          python -m minimal_ca.cli probe-tls --host google.com --out reports/tls-google.com.json
+          python -m minimal_ca.cli probe-tls --host www.google.com --out reports/tls-www.google.com.json
+          python -m minimal_ca.cli probe-tls --host ghcr.io --out reports/tls-ghcr.io.json
+      - name: Fingerprint Google-published root bundle
+        run: |
+          python -m minimal_ca.cli fetch-google-roots --out reports/google-roots.json
       - name: Upload observations
         uses: actions/upload-artifact@v4
         with:
-          name: ct-observations
-          path: reports/ct-observations.json
+          name: ca-research-observations
+          path: reports/*.json
