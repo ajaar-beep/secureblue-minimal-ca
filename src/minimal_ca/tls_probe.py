@@ -117,7 +117,8 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
             "This is one network vantage point and one observation time.",
             "The selected anchor depends on OpenSSL default trust paths on this runner.",
             "Alternate valid paths and other client trust stores may select different anchors.",
-            "Servers commonly omit the root certificate from the presented chain; its absence here does not identify the trust anchor.",
+            "The server-presented chain commonly omits the root; its absence here does not identify the trust anchor.",
             "This observation does not establish a globally required root set.",
         ],
     }
+}
