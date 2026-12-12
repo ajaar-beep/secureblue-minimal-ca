@@ -78,3 +78,14 @@ The Google bundle command fingerprints the certificates in Google's publisher-ma
 For Google's own services, see the [Google Trust Services FAQ](https://pki.goog/faq/): Google says certificate chains are dynamic and advises clients to keep the complete published GTS root bundle current rather than pinning a single root. See also the [GTS alternate chains update](https://pki.goog/updates/march2025-alternate-chains.html).
 
 Reports are uploaded as GitHub Actions artifacts. They are deliberately not committed as policy changes. No command in this version modifies the operating-system trust store.
+
+
+### Consolidate observed trust anchors
+
+Once TLS reports and the Google bundle report exist:
+
+```bash
+minimal-ca analyze-anchors --tls-reports reports/tls-google.com.json reports/tls-www.google.com.json reports/tls-ghcr.io.json --google-roots reports/google-roots.json --out reports/anchor-observations.json
+```
+
+This output groups selected trust anchors by exact SHA-256 fingerprint, records which endpoint observations selected them, distinguishes self-issued roots from non-self-issued trust anchors, and notes whether a fingerprint appears in Google's published bundle. It never writes to the approved policy.
