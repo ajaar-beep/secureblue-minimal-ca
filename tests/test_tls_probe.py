@@ -1,6 +1,8 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from minimal_ca.tls_probe import probe_tls
+import pytest
+
+from minimal_ca.tls_probe import probe_tls, _verify_and_identify_anchor
 
 
 def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
@@ -34,11 +36,40 @@ def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
     assert any("omits the root" in item for item in result["limitations"])
 
 
-
 def test_anchor_verification_reports_failure_for_invalid_chain():
-    from minimal_ca.tls_probe import _verify_and_identify_anchor
-
     result = _verify_and_identify_anchor([b"not a certificate"])
-
     assert result["verified"] is False
     assert "error" in result
+
+
+@patch("minimal_ca.tls_probe.ssl.get_default_verify_paths")
+@patch("minimal_ca.tls_probe.crypto.X509StoreContext")
+@patch("minimal_ca.tls_probe.crypto.X509Store")
+@patch("minimal_ca.tls_probe.crypto.load_certificate")
+def test_anchor_verification_loads_python_default_paths(
+    mock_load, mock_store_class, mock_context_class, mock_defaults
+):
+    mock_defaults.return_value = Mock(cafile="/etc/ssl/certs/ca-certificates.crt", capath="/etc/ssl/certs")
+    store = Mock()
+    mock_store_class.return_value = store
+    leaf = Mock()
+    mock_load.return_value = leaf
+    anchor_cert = Mock()
+    anchor_cert.to_cryptography.return_value = Mock()
+    anchor = anchor_cert.to_cryptography.return_value
+    anchor.subject.rfc4514_string.return_value = "CN=Root"
+    anchor.issuer.rfc4514_string.return_value = "CN=Root"
+    anchor.serial_number = 1
+    anchor.fingerprint.return_value = b"f" * 32
+    chain = [anchor_cert]
+    context = Mock()
+    context.get_verified_chain.return_value = chain
+    mock_context_class.return_value = context
+
+    result = _verify_and_identify_anchor([b"leaf pem"])
+
+    assert result["verified"] is True
+    assert result["selected_trust_anchor"]["subject"] == "CN=Root"
+    store.load_locations.assert_called_once_with(
+        "/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/certs"
+    )
