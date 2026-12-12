@@ -37,6 +37,9 @@ jobs:
       - name: Fingerprint Google-published root bundle
         run: |
           python -m minimal_ca.cli fetch-google-roots --out reports/google-roots.json
+      - name: Analyze observed trust anchors
+        run: |
+          python -m minimal_ca.cli analyze-anchors --tls-reports reports/tls-google.com.json reports/tls-www.google.com.json reports/tls-ghcr.io.json --google-roots reports/google-roots.json --out reports/anchor-observations.json
       - name: Upload observations
         uses: actions/upload-artifact@v4
         with:
