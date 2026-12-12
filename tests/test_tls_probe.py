@@ -1,4 +1,4 @@
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from minimal_ca.tls_probe import probe_tls
 
@@ -21,7 +21,7 @@ def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
     monkeypatch.setattr("minimal_ca.tls_probe._cert_summary", lambda p, i: cert)
     run = Mock()
     run.returncode = 0
-    run.stdout = b""
+    run.stdout = pem
     run.stderr = b""
     version = Mock()
     version.stdout = "OpenSSL test"
