@@ -26,7 +26,7 @@ jobs:
           pip install '.[dev]'
       - name: Run tests
         run: pytest
-      - name: Collect CT observations
+      - name: Collect CT observations (best effort)
         run: |
           python -m minimal_ca.cli collect-ct --targets targets/services.yaml --out reports/ct-observations.json
       - name: Probe public TLS endpoints
