@@ -32,3 +32,13 @@ def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
     assert result["server_sent_certificate_count"] == 1
     assert result["server_sent_certificates"][0]["issuer"] == "CN=Example Issuing CA"
     assert any("omits the root" in item for item in result["limitations"])
+
+
+
+def test_anchor_verification_reports_failure_for_invalid_chain():
+    from minimal_ca.tls_probe import _verify_and_identify_anchor
+
+    result = _verify_and_identify_anchor([b"not a certificate"])
+
+    assert result["verified"] is False
+    assert "error" in result
