@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "description": "Explicitly rejected roots, with rationale and evidence.",
+  "roots": []
+}
