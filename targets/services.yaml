@@ -1,0 +1,11 @@
+version: 1
+targets:
+  - id: google
+    hostnames:
+      - google.com
+      - www.google.com
+    description: Google Search web endpoints
+  - id: ghcr
+    hostnames:
+      - ghcr.io
+    description: GitHub Container Registry
