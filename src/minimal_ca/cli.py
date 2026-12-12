@@ -8,6 +8,13 @@ from pathlib import Path
 import yaml
 
 from .ct import collect_observations
+from .root_bundle import fetch_google_roots
+from .tls_probe import probe_tls
+
+
+def write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
 
 
 def load_hostnames(target_file: Path) -> list[str]:
@@ -30,21 +37,33 @@ def load_hostnames(target_file: Path) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="minimal-ca")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
     ct_parser = subparsers.add_parser(
         "collect-ct", help="Collect CT observations; does not identify required roots"
     )
     ct_parser.add_argument("--targets", type=Path, required=True)
     ct_parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
 
+    tls_parser = subparsers.add_parser(
+        "probe-tls", help="Capture a server-presented TLS chain from this vantage point"
+    )
+    tls_parser.add_argument("--host", required=True)
+    tls_parser.add_argument("--port", type=int, default=443)
+    tls_parser.add_argument("--out", type=Path, required=True)
+
+    roots_parser = subparsers.add_parser(
+        "fetch-google-roots", help="Fingerprint Google's published root bundle"
+    )
+    roots_parser.add_argument("--out", type=Path, required=True)
+
+    args = parser.parse_args()
     if args.command == "collect-ct":
-        observations = collect_observations(load_hostnames(args.targets))
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(
-            json.dumps(observations, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
-        print(f"Wrote CT observations to {args.out}")
+        write_json(args.out, collect_observations(load_hostnames(args.targets)))
+    elif args.command == "probe-tls":
+        write_json(args.out, probe_tls(args.host, args.port))
+    elif args.command == "fetch-google-roots":
+        write_json(args.out, fetch_google_roots())
+    print(f"Wrote research output to {args.out}")
 
 
 if __name__ == "__main__":
