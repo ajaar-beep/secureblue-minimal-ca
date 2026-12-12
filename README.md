@@ -60,3 +60,21 @@ The CT collector queries the public crt.sh JSON endpoint. It records certificate
 - [ ] Verify candidate root certificates against authoritative CA repositories.
 - [ ] Add reproducible reports and review workflow.
 - [ ] Design (but do not yet implement) an opt-in host trust-store manager.
+
+## TLS and root-bundle research commands
+
+After installing the project, the following commands are available:
+
+```bash
+minimal-ca probe-tls --host google.com --out reports/google-tls.json
+minimal-ca probe-tls --host ghcr.io --out reports/ghcr-tls.json
+minimal-ca fetch-google-roots --out reports/google-roots.json
+```
+
+The TLS probe runs OpenSSL from the machine executing the command. GitHub Actions therefore provides a cloud-runner observation, not a worldwide measurement. It records the certificates sent by the endpoint and attempts hostname/chain validation using that runner's configured trust store. The server-sent list usually does not include the root trust anchor.
+
+The Google bundle command fingerprints the certificates in Google's publisher-maintained `roots.pem` bundle. This is authoritative evidence of Google's published CA set, not evidence that each root is currently used by each endpoint.
+
+For Google's own services, see the [Google Trust Services FAQ](https://pki.goog/faq/): Google says certificate chains are dynamic and advises clients to keep the complete published GTS root bundle current rather than pinning a single root. See also the [GTS alternate chains update](https://pki.goog/updates/march2025-alternate-chains.html).
+
+Reports are uploaded as GitHub Actions artifacts. They are deliberately not committed as policy changes. No command in this version modifies the operating-system trust store.
