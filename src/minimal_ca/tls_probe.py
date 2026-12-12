@@ -47,7 +47,8 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
         raise RuntimeError("OpenSSL executable is required for TLS probing")
     command = [
         openssl, "s_client", "-connect", f"{hostname}:{port}",
-        "-servername", hostname, "-showcerts", "-verify_quiet",
+        "-servername", hostname, "-showcerts", "-verify", "10",
+        "-verify_return_error", "-verify_hostname", hostname,
     ]
     completed = subprocess.run(
         command, input=b"", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -69,6 +70,10 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
             [openssl, "version"], capture_output=True, text=True, check=True
         ).stdout.strip(),
         "exit_code": completed.returncode,
+        "verification_context": (
+            "OpenSSL verification against the trust store configured on this runner; "
+            "not a universal or cross-platform trust result."
+        ),
         "server_sent_certificate_count": len(certificates),
         "server_sent_certificates": certificates,
         "stderr": completed.stderr.decode("utf-8", errors="replace")[-12000:],
