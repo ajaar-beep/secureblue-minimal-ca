@@ -18,7 +18,6 @@ def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
         "pem": pem.decode(),
     }
     monkeypatch.setattr("minimal_ca.tls_probe.shutil.which", lambda _: "/usr/bin/openssl")
-    monkeypatch.setattr("minimal_ca.tls_probe.PEM_CERT_RE.findall", lambda _: [pem])
     monkeypatch.setattr("minimal_ca.tls_probe._cert_summary", lambda p, i: cert)
     run = Mock()
     run.returncode = 0
