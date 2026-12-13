@@ -33,7 +33,7 @@ The initial GitHub Actions artifact observed:
 - google.com and www.google.com validating to GTS Root R4, SHA-256 349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d.
 - ghcr.io validating to Sectigo Public Server Authentication Root R46, SHA-256 7bb647a62aeeac88bf257aa522d01ffea395e0ab45c73f93f65654ec38f25a06.
 
-The first macOS matrix artifact recorded 11 distinct trust anchors across 25 configured hostnames, with no unresolved path validations in that artifact. The fingerprints are recorded as unapproved candidates and mapped to publisher sources in evidence/root-sources.json. Automated source retrieval is implemented separately from TLS observation. A matching fingerprint establishes certificate identity only; it is not an approval or proof of global necessity.
+The macOS matrix artifact validated all 26 configured hostnames and identified 10 distinct trust anchors in the latest run (11 across the first two macOS observations), with no unresolved paths. The Ubuntu matrix artifact also validated all 26 hostnames and identified 11 distinct anchors, with no unresolved paths. All 11 candidate fingerprints were then matched against certificates downloaded from the publisher sources listed in evidence/root-sources.json. These matches establish certificate identity only; they are not approvals or proof of global necessity.
 
 ## Platform and vantage scope
 
@@ -41,7 +41,7 @@ GitHub-hosted Ubuntu and macOS jobs provide different OS trust-store observation
 
 Operators can run the collector from separately administered locations and set MINIMAL_CA_VANTAGE_LABEL to a truthful label. Geographic provenance should be supported by runner/operator records, not inferred from IP geolocation alone.
 
-This project does not schedule periodic repeat observations. Runs occur on pushes or manual dispatch. This avoids treating repeated observations from the same runner as geographic diversity.
+This project does not schedule periodic repeat observations. Runs occur on main-branch pushes, pull-request updates, or manual dispatch. This avoids treating repeated observations from the same runner as geographic diversity.
 
 ## Approval
 
