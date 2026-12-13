@@ -1,14 +1,13 @@
-"""Capture and validate a server-presented TLS chain from one vantage point.
-
-The selected trust anchor is the one OpenSSL builds to using this runner's
-configured default trust store. It is not a globally exhaustive root requirement.
-"""
+"""Capture and validate a server-presented TLS chain from one vantage point."""
 from __future__ import annotations
 
+import os
+import platform
 import re
 import shutil
 import ssl
 import subprocess
+import sys
 from datetime import datetime, timezone
 from typing import Any
 
@@ -19,6 +18,99 @@ from cryptography.hazmat.primitives import hashes
 PEM_CERT_RE = re.compile(
     rb"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", re.DOTALL
 )
+
+
+def collect_environment_metadata() -> dict[str, Any]:
+    runner_os = os.environ.get("RUNNER_OS")
+    runner_arch = os.environ.get("RUNNER_ARCH")
+    supplied_label = os.environ.get("MINIMAL_CA_VANTAGE_LABEL")
+    return {
+        "os": platform.system(),
+        "os_release": platform.release(),
+        "platform": platform.platform(),
+        "architecture": platform.machine(),
+        "python_version": platform.python_version(),
+        "python_implementation": platform.python_implementation(),
+        "openssl_version": ssl.OPENSSL_VERSION,
+        "github_runner_os": runner_os,
+        "github_runner_arch": runner_arch,
+        "vantage_label": supplied_label or (
+            f"github-hosted-{runner_os}-{runner_arch}" if runner_os else "operator-runner-unlabelled"
+        ),
+        "geographic_location": os.environ.get("MINIMAL_CA_VANTAGE_LOCATION", "unknown"),
+        "geographic_location_verified": os.environ.get(
+            "MINIMAL_CA_VANTAGE_LOCATION_VERIFIED", "false"
+        ).lower() == "true",
+    }
+
+
+def _add_pem_certificates(store: crypto.X509Store, pem_data: bytes, seen: set[str]) -> int:
+    added = 0
+    for pem in PEM_CERT_RE.findall(pem_data):
+        cert = crypto.load_certificate(crypto.FILETYPE_PEM, pem)
+        fingerprint = cert.to_cryptography().fingerprint(hashes.SHA256()).hex()
+        if fingerprint not in seen:
+            store.add_cert(cert)
+            seen.add(fingerprint)
+            added += 1
+    return added
+
+
+def _load_native_trust_store(store: crypto.X509Store) -> dict[str, Any]:
+    system = platform.system()
+    if system == "Windows":
+        if not hasattr(ssl, "enum_certificates"):
+            raise RuntimeError("Python cannot enumerate the Windows certificate stores")
+        seen: set[str] = set()
+        added = 0
+        for store_name in ("ROOT", "CA"):
+            for cert_bytes, encoding, _trust in ssl.enum_certificates(store_name):
+                if encoding != "x509_asn":
+                    continue
+                cert = crypto.load_certificate(crypto.FILETYPE_ASN1, cert_bytes)
+                fingerprint = cert.to_cryptography().fingerprint(hashes.SHA256()).hex()
+                if fingerprint not in seen:
+                    store.add_cert(cert)
+                    seen.add(fingerprint)
+                    added += 1
+        if not added:
+            raise RuntimeError("No certificates could be imported from Windows ROOT/CA stores")
+        return {"source": "Windows ROOT and CA certificate stores", "certificates_loaded": added}
+
+    if system == "Darwin":
+        seen: set[str] = set()
+        added = 0
+        keychains = [
+            "/System/Library/Keychains/SystemRootCertificates.keychain",
+            "/Library/Keychains/System.keychain",
+        ]
+        for keychain in keychains:
+            if not os.path.exists(keychain):
+                continue
+            result = subprocess.run(
+                ["security", "find-certificate", "-a", "-p", keychain],
+                capture_output=True,
+                check=False,
+            )
+            if result.returncode == 0:
+                added += _add_pem_certificates(store, result.stdout, seen)
+        if not added:
+            raise RuntimeError("Could not import certificates from macOS system keychains")
+        return {
+            "source": "macOS SystemRootCertificates and System keychains",
+            "keychains": keychains,
+            "certificates_loaded": added,
+        }
+
+    defaults = ssl.get_default_verify_paths()
+    if not defaults.cafile and not defaults.capath:
+        raise RuntimeError("Python reports no default CA file or CA directory")
+    store.load_locations(defaults.cafile, defaults.capath)
+    return {
+        "source": "OpenSSL default verify paths",
+        "cafile": defaults.cafile,
+        "capath": defaults.capath,
+    }
 
 
 def _cert_summary(pem: bytes, position: int) -> dict[str, Any]:
@@ -43,33 +135,23 @@ def _cert_summary(pem: bytes, position: int) -> dict[str, Any]:
 
 
 def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
-    """Build a verified path using Python/OpenSSL's configured default trust paths."""
+    """Build a verified path using this platform's native trust store."""
     if not cert_pems:
         return {"verified": False, "error": "No server certificates were captured"}
     try:
-        defaults = ssl.get_default_verify_paths()
-        if not defaults.cafile and not defaults.capath:
-            raise RuntimeError("Python reports no default CA file or CA directory")
         leaf = crypto.load_certificate(crypto.FILETYPE_PEM, cert_pems[0])
         intermediates = [
-            crypto.load_certificate(crypto.FILETYPE_PEM, pem)
-            for pem in cert_pems[1:]
+            crypto.load_certificate(crypto.FILETYPE_PEM, pem) for pem in cert_pems[1:]
         ]
         store = crypto.X509Store()
-        # X509Store.set_default_paths was removed in recent pyOpenSSL releases.
-        # Load the same default locations exposed by Python's ssl module instead.
-        store.load_locations(defaults.cafile, defaults.capath)
+        trust_store = _load_native_trust_store(store)
         context = crypto.X509StoreContext(store, leaf, intermediates)
         context.verify_certificate()
         chain = context.get_verified_chain()
         anchor = chain[-1].to_cryptography()
         return {
             "verified": True,
-            "trust_store": "Python ssl default verify paths on this runner",
-            "trust_store_locations": {
-                "cafile": defaults.cafile,
-                "capath": defaults.capath,
-            },
+            "trust_store": trust_store,
             "verified_chain_subjects": [
                 cert.to_cryptography().subject.rfc4514_string() for cert in chain
             ],
@@ -84,7 +166,7 @@ def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
     except Exception as exc:
         return {
             "verified": False,
-            "trust_store": "Python ssl default verify paths on this runner",
+            "trust_store": {"source": f"{platform.system()} native trust store"},
             "error": f"{type(exc).__name__}: {exc}",
         }
 
@@ -105,17 +187,15 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
     )
     combined = completed.stdout + b"\n" + completed.stderr
     cert_pems = PEM_CERT_RE.findall(combined)
-    certificates = [
-        _cert_summary(pem, index) for index, pem in enumerate(cert_pems)
-    ]
+    certificates = [_cert_summary(pem, index) for index, pem in enumerate(cert_pems)]
     return {
         "schema_version": 1,
         "observed_at": datetime.now(timezone.utc).isoformat(),
         "hostname": hostname,
         "port": port,
-        "vantage": "the machine running this command; record runner metadata separately",
-        "tool": "OpenSSL s_client + pyOpenSSL path validation",
-        "openssl_version": subprocess.run(
+        "vantage": collect_environment_metadata(),
+        "tool": "OpenSSL s_client + pyOpenSSL native trust-store path validation",
+        "openssl_command_version": subprocess.run(
             [openssl, "version"], capture_output=True, text=True, check=True
         ).stdout.strip(),
         "openssl_hostname_and_chain_verification_exit_code": completed.returncode,
@@ -125,9 +205,10 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
         "stderr": completed.stderr.decode("utf-8", errors="replace")[-12000:],
         "limitations": [
             "This is one network vantage point and one observation time.",
-            "The selected anchor depends on the default trust paths on this runner.",
+            "The selected anchor depends on this platform's native trust store.",
             "Alternate valid paths and other client trust stores may select different anchors.",
-            "The server-presented chain commonly omits the root; its absence here does not identify the trust anchor.",
+            "The server-presented chain commonly omits the root; its absence does not identify the trust anchor.",
             "This observation does not establish a globally required root set.",
+            "GitHub-hosted runner geography is not guaranteed by this report.",
         ],
     }
