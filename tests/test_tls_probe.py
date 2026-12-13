@@ -19,6 +19,7 @@ def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
         "dns_subject_alt_names": ["example.com"],
         "pem": pem.decode(),
     }
+    monkeypatch.setattr("minimal_ca.tls_probe.platform.system", lambda: "Linux")
     monkeypatch.setattr("minimal_ca.tls_probe.shutil.which", lambda _: "/usr/bin/openssl")
     monkeypatch.setattr("minimal_ca.tls_probe._cert_summary", lambda p, i: cert)
     run = Mock()
@@ -42,12 +43,13 @@ def test_anchor_verification_reports_failure_for_invalid_chain():
     assert "error" in result
 
 
+@patch("minimal_ca.tls_probe.platform.system", return_value="Linux")
 @patch("minimal_ca.tls_probe.ssl.get_default_verify_paths")
 @patch("minimal_ca.tls_probe.crypto.X509StoreContext")
 @patch("minimal_ca.tls_probe.crypto.X509Store")
 @patch("minimal_ca.tls_probe.crypto.load_certificate")
 def test_anchor_verification_loads_python_default_paths(
-    mock_load, mock_store_class, mock_context_class, mock_defaults
+    mock_load, mock_store_class, mock_context_class, mock_defaults, _mock_system
 ):
     mock_defaults.return_value = Mock(cafile="/etc/ssl/certs/ca-certificates.crt", capath="/etc/ssl/certs")
     store = Mock()
@@ -61,9 +63,8 @@ def test_anchor_verification_loads_python_default_paths(
     anchor.issuer.rfc4514_string.return_value = "CN=Root"
     anchor.serial_number = 1
     anchor.fingerprint.return_value = b"f" * 32
-    chain = [anchor_cert]
     context = Mock()
-    context.get_verified_chain.return_value = chain
+    context.get_verified_chain.return_value = [anchor_cert]
     mock_context_class.return_value = context
 
     result = _verify_and_identify_anchor([b"leaf pem"])
