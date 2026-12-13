@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "description": "Publisher certificate download locations and expected SHA-256 fingerprints for observed candidates. A match verifies identity, never approval.",
+  "sources": [
+    {
+      "id": "gts-root-r4",
+      "name": "GTS Root R4",
+      "url": "https://pki.goog/roots.pem",
+      "format": "pem_bundle",
+      "expected_sha256": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d",
+      "match_mode": "find_certificate_in_bundle",
+      "publisher": "Google Trust Services",
+      "reference_url": "https://pki.goog/repo/cps/5.18/GTS-CPS.html"
+    },
+    {
+      "id": "sectigo-server-r46",
+      "name": "Sectigo Public Server Authentication Root R46",
+      "url": "https://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.crt",
+      "format": "pem_or_der_certificate",
+      "expected_sha256": "7bb647a62aeeac88bf257aa522d01ffea395e0ab45c73f93f65654ec38f25a06",
+      "match_mode": "single_certificate",
+      "publisher": "Sectigo",
+      "reference_url": "https://ccadb.my.salesforce-sites.com/mozilla/PrintViewForCase?CaseNumber=00001215"
+    }
+  ]
+}
