@@ -23,6 +23,12 @@ def collect_environment_metadata() -> dict[str, Any]:
     runner_os = os.environ.get("RUNNER_OS")
     runner_arch = os.environ.get("RUNNER_ARCH")
     supplied_label = os.environ.get("MINIMAL_CA_VANTAGE_LABEL")
+    runner_environment = os.environ.get("RUNNER_ENVIRONMENT")
+    default_label = (
+        f"{runner_environment}-{runner_os}-{runner_arch}"
+        if runner_os and runner_environment
+        else "operator-runner-unlabelled"
+    )
     return {
         "os": platform.system(),
         "os_release": platform.release(),
@@ -33,9 +39,8 @@ def collect_environment_metadata() -> dict[str, Any]:
         "openssl_version": ssl.OPENSSL_VERSION,
         "github_runner_os": runner_os,
         "github_runner_arch": runner_arch,
-        "vantage_label": supplied_label or (
-            f"github-hosted-{runner_os}-{runner_arch}" if runner_os else "operator-runner-unlabelled"
-        ),
+        "github_runner_environment": runner_environment,
+        "vantage_label": supplied_label or default_label,
         "geographic_location": os.environ.get("MINIMAL_CA_VANTAGE_LOCATION", "unknown"),
         "geographic_location_verified": os.environ.get(
             "MINIMAL_CA_VANTAGE_LOCATION_VERIFIED", "false"
