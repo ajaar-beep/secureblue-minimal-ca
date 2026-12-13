@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -81,21 +82,26 @@ def main() -> None:
     elif args.command == "probe-tls":
         payload = probe_tls(args.host, args.port)
     elif args.command == "probe-targets":
-        payload = {"schema_version": 1, "environment": collect_environment_metadata(), "results": []}
+        payload = {
+            "schema_version": 1,
+            "environment": collect_environment_metadata(),
+            "results": [],
+        }
         for hostname in load_hostnames(args.targets):
             try:
                 report = probe_tls(hostname)
             except Exception as exc:
                 report = {
                     "schema_version": 1,
-                    "observed_at": __import__("datetime").datetime.now(
-                        __import__("datetime").timezone.utc
-                    ).isoformat(),
+                    "observed_at": datetime.now(timezone.utc).isoformat(),
                     "hostname": hostname,
                     "vantage": collect_environment_metadata(),
                     "server_sent_certificate_count": 0,
                     "server_sent_certificates": [],
-                    "path_validation": {"verified": False, "error": f"{type(exc).__name__}: {exc}"},
+                    "path_validation": {
+                        "verified": False,
+                        "error": f"{type(exc).__name__}: {exc}",
+                    },
                 }
             output = args.out_dir / f"tls-{hostname.replace('.', '_')}.json"
             write_json(output, report)
