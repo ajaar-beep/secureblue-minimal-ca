@@ -53,11 +53,13 @@ CT failures are preserved as partial/unavailable observations and do not block T
 
 The workflow runs probes on GitHub-hosted Ubuntu and macOS. These are separate OS trust-store observations, but GitHub does not promise a fixed or geographically independent region for hosted runners. Reports therefore record location as unknown unless explicitly supplied.
 
-For a geographically independent observation, run the CLI on a machine in the desired region and set a truthful vantage label:
+For a geographically independent observation, register a dedicated Linux x64 self-hosted GitHub Actions runner in the desired region and add the runner label ca-research. Then use Actions → CA research observations → Run workflow, enable include_self_hosted, and provide a truthful vantage label and location. Set location_verified only when the runner's region or physical location is independently known. The workflow records these values in the report.
+
+Alternatively, run the CLI directly on a machine in the desired region and set a truthful vantage label:
 
     MINIMAL_CA_VANTAGE_LABEL="operator-runner-eu-west" minimal-ca probe-targets --targets targets/services.yaml --out-dir reports/tls-eu-west
 
-Do not label a location based on guesswork. Preserve raw reports and metadata from each vantage. This project intentionally has no scheduled repeat-observation job; collection is triggered by main-branch pushes, pull-request updates, or manual dispatch.
+Do not label a location based on guesswork. Preserve raw reports and metadata from each vantage. This project intentionally has no scheduled repeat-observation job; collection is triggered by main-branch pushes, pull-request updates, or manual dispatch. The optional geographic job runs only when explicitly enabled and a self-hosted runner with the ca-research label is registered.
 
 ## Root-source verification
 
