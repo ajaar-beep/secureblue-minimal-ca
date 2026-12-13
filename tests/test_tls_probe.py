@@ -20,6 +20,7 @@ def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
         "pem": pem.decode(),
     }
     monkeypatch.setattr("minimal_ca.tls_probe.platform.system", lambda: "Linux")
+    monkeypatch.setattr("minimal_ca.tls_probe.collect_environment_metadata", lambda: {})
     monkeypatch.setattr("minimal_ca.tls_probe.shutil.which", lambda _: "/usr/bin/openssl")
     monkeypatch.setattr("minimal_ca.tls_probe._cert_summary", lambda p, i: cert)
     run = Mock()
