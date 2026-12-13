@@ -2,8 +2,14 @@ name: CA research observations
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: ca-research-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
