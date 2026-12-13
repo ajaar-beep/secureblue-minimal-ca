@@ -33,7 +33,7 @@
       "status": "candidate_unapproved",
       "observed_for": ["api.github.com", "codeload.github.com", "dns.adguard-dns.com", "github.com"],
       "observed_vantage": "GitHub-hosted macOS ARM64 runner",
-      "authoritative_source": "https://crt.sectigo.com/SectigoPublicServerAuthenticationRootE46.crt",
+      "authoritative_source": "https://secure.sectigo.com/products/download/cacert/SectigoPublicServerAuthenticationRootE46.crt",
       "authoritative_fingerprint_reference": "https://support.sectigo.com/Com_KnowledgeDetailPage?Id=kA0Uj0000005KHR",
       "approval": false,
       "notes": "Observed from one macOS vantage. Not evidence that all GitHub endpoints or platforms use this root."
@@ -93,7 +93,7 @@
       "status": "candidate_unapproved",
       "observed_for": ["ghcr.io"],
       "observed_vantage": "GitHub-hosted Ubuntu runner",
-      "authoritative_source": "https://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.crt",
+      "authoritative_source": "https://secure.sectigo.com/products/download/cacert/SectigoPublicServerAuthenticationRootR46.crt",
       "authoritative_fingerprint_reference": "https://ccadb.my.salesforce-sites.com/mozilla/PrintViewForCase?CaseNumber=00001215",
       "approval": false,
       "notes": "Observed in the initial Ubuntu run. Mozilla CCADB lists the root as included; not evidence of universal platform or endpoint use."
