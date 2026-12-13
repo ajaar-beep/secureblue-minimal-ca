@@ -1,4 +1,4 @@
-name: CA research observations
+name: Secureblue minimal CA baseline
 
 on:
   push:
@@ -6,126 +6,42 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      include_self_hosted:
-        description: "Also run on a self-hosted Linux x64 runner labeled ca-research"
-        required: false
-        type: boolean
-        default: false
-      vantage_label:
-        description: "Truthful operator label for the self-hosted vantage"
-        required: false
-        type: string
-      vantage_location:
-        description: "Known provider region or physical location (otherwise leave blank)"
-        required: false
-        type: string
-      location_verified:
-        description: "Set true only when the runner's location is independently known"
-        required: false
-        type: boolean
-        default: false
-
-concurrency:
-  group: ca-research-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: secureblue-ca-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  collect-research:
-    name: Research on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  secureblue-linux-baseline:
+    name: Linux empty-trust and candidate-bundle tests
+    runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install project and test dependencies
+      - name: Install
         run: |
           python -m pip install --upgrade pip
           pip install '.[dev]'
-      - name: Run tests
+      - name: Tests
         run: pytest
-      - name: Collect CT observations (Ubuntu only; best effort)
-        if: runner.os == 'Linux' && github.event_name != 'pull_request'
+      - name: Verify scoped publisher roots and build candidate bundle
+        run: |
+          minimal-ca verify-root-sources --manifest evidence/root-sources.json --out reports/root-source-verification.json --bundle-out reports/secureblue-candidate-roots.pem
+      - name: Probe from an empty trust store
         continue-on-error: true
         run: |
-          python -m minimal_ca.cli collect-ct --targets targets/ct-services.yaml --out reports/ct-observations.json
-      - name: Probe all configured TLS endpoints
+          minimal-ca probe-targets --targets targets/services.yaml --out-dir reports/empty-trust --empty-trust-store
+      - name: Probe with only scoped candidate roots
         run: |
-          python -m minimal_ca.cli probe-targets --targets targets/services.yaml --out-dir reports/tls
-      - name: Fingerprint Google-published root bundle (Ubuntu only)
-        if: runner.os == 'Linux'
-        run: |
-          python -m minimal_ca.cli fetch-google-roots --out reports/google-roots.json
-      - name: Verify observed roots against publisher sources (Ubuntu only)
-        if: runner.os == 'Linux'
-        run: |
-          python -m minimal_ca.cli verify-root-sources --manifest evidence/root-sources.json --out reports/root-source-verification.json
-      - name: Analyze observed trust anchors
-        shell: bash
-        run: |
-          if [ -f reports/google-roots.json ]; then
-            python -m minimal_ca.cli analyze-anchors --tls-reports reports/tls/*.json --google-roots reports/google-roots.json --out reports/anchor-observations.json
-          else
-            python -m minimal_ca.cli analyze-anchors --tls-reports reports/tls/*.json --out reports/anchor-observations.json
-          fi
-      - name: Upload observations
+          minimal-ca probe-targets --targets targets/services.yaml --out-dir reports/candidate-trust --trust-bundle reports/secureblue-candidate-roots.pem
+      - name: Upload evidence
         uses: actions/upload-artifact@v4
         with:
-          name: ca-research-observations-${{ runner.os }}-${{ runner.arch }}
-          path: |
-            reports/*.json
-            reports/tls/*.json
-          if-no-files-found: error
-
-  collect-self-hosted-vantage:
-    name: Research on optional self-hosted geographic vantage
-    if: github.event_name == 'workflow_dispatch' && inputs.include_self_hosted == true
-    runs-on: [self-hosted, linux, x64, ca-research]
-    timeout-minutes: 30
-    env:
-      MINIMAL_CA_VANTAGE_LABEL: ${{ inputs.vantage_label }}
-      MINIMAL_CA_VANTAGE_LOCATION: ${{ inputs.vantage_location }}
-      MINIMAL_CA_VANTAGE_LOCATION_VERIFIED: ${{ inputs.location_verified }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install project and test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install '.[dev]'
-      - name: Run tests
-        run: pytest
-      - name: Probe all configured TLS endpoints
-        run: |
-          python -m minimal_ca.cli probe-targets --targets targets/services.yaml --out-dir reports/tls
-      - name: Fingerprint Google-published root bundle
-        run: |
-          python -m minimal_ca.cli fetch-google-roots --out reports/google-roots.json
-      - name: Verify observed roots against publisher sources
-        run: |
-          python -m minimal_ca.cli verify-root-sources --manifest evidence/root-sources.json --out reports/root-source-verification.json
-      - name: Analyze observed trust anchors
-        run: |
-          python -m minimal_ca.cli analyze-anchors --tls-reports reports/tls/*.json --google-roots reports/google-roots.json --out reports/anchor-observations.json
-      - name: Upload observations
-        uses: actions/upload-artifact@v4
-        with:
-          name: ca-research-observations-self-hosted-${{ runner.arch }}
-          path: |
-            reports/*.json
-            reports/tls/*.json
+          name: secureblue-empty-and-candidate-trust
+          path: reports/
           if-no-files-found: error

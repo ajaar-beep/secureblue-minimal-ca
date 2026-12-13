@@ -5,6 +5,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from cryptography.hazmat.primitives import serialization
 
 import requests
 from cryptography import x509
@@ -19,9 +20,10 @@ def _parse_certificates(payload: bytes, source_format: str) -> list[x509.Certifi
     return [x509.load_der_x509_certificate(payload)]
 
 
-def verify_root_sources(manifest_path: Path, timeout: int = 30) -> dict[str, Any]:
+def verify_root_sources(manifest_path: Path, timeout: int = 30, bundle_path: Path | None = None) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     results = []
+    bundle_certificates: list[bytes] = []
     for source in manifest.get("sources", []):
         expected = source["expected_sha256"].lower().replace(":", "")
         result: dict[str, Any] = {
@@ -51,6 +53,7 @@ def verify_root_sources(manifest_path: Path, timeout: int = 30) -> dict[str, Any
             })
             if matches:
                 cert = matches[0]
+                bundle_certificates.append(cert.public_bytes(serialization.Encoding.PEM))
                 result["matched_certificate"] = {
                     "subject": cert.subject.rfc4514_string(),
                     "issuer": cert.issuer.rfc4514_string(),
@@ -66,12 +69,18 @@ def verify_root_sources(manifest_path: Path, timeout: int = 30) -> dict[str, Any
             result.update({"status": "invalid_source_data", "error": f"{type(exc).__name__}: {exc}"})
         results.append(result)
 
+    if bundle_path is not None:
+        bundle_path.parent.mkdir(parents=True, exist_ok=True)
+        bundle_path.write_bytes(b"".join(bundle_certificates))
+
     return {
         "schema_version": 1,
         "verified_at": datetime.now(timezone.utc).isoformat(),
         "source_manifest": str(manifest_path),
         "results": results,
         "all_sources_verified": bool(results) and all(x["status"] == "verified" for x in results),
+        "candidate_bundle": str(bundle_path) if bundle_path is not None else None,
+        "candidate_bundle_certificate_count": len(bundle_certificates),
         "policy": {
             "approved": False,
             "automatic_approval": False,

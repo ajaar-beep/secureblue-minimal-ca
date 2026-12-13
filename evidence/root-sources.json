@@ -1,27 +1,7 @@
 {
   "schema_version": 1,
-  "description": "Publisher certificate download locations and expected SHA-256 fingerprints for observed candidates. A match verifies identity, never approval.",
+  "description": "Publisher certificate sources for initial Secureblue candidates only. Identity verification is not trust approval or proof of necessity.",
   "sources": [
-    {
-      "id": "gts-root-r1",
-      "name": "GTS Root R1",
-      "url": "https://pki.goog/roots.pem",
-      "format": "pem_bundle",
-      "expected_sha256": "d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf",
-      "match_mode": "find_certificate_in_bundle",
-      "publisher": "Google Trust Services",
-      "reference_url": "https://pki.goog/repo/cps/5.18/GTS-CPS.html"
-    },
-    {
-      "id": "gts-root-r4",
-      "name": "GTS Root R4",
-      "url": "https://pki.goog/roots.pem",
-      "format": "pem_bundle",
-      "expected_sha256": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d",
-      "match_mode": "find_certificate_in_bundle",
-      "publisher": "Google Trust Services",
-      "reference_url": "https://pki.goog/repo/cps/5.18/GTS-CPS.html"
-    },
     {
       "id": "sectigo-server-e46",
       "name": "Sectigo Public Server Authentication Root E46",
@@ -31,16 +11,6 @@
       "match_mode": "single_certificate",
       "publisher": "Sectigo",
       "reference_url": "https://support.sectigo.com/Com_KnowledgeDetailPage?Id=kA0Uj0000005KHR"
-    },
-    {
-      "id": "isrg-root-x2",
-      "name": "ISRG Root X2",
-      "url": "https://letsencrypt.org/certs/isrg-root-x2.pem",
-      "format": "pem_or_der_certificate",
-      "expected_sha256": "69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
-      "match_mode": "single_certificate",
-      "publisher": "Internet Security Research Group",
-      "reference_url": "https://letsencrypt.org/certificates/"
     },
     {
       "id": "digicert-global-root-g3",
@@ -81,36 +51,6 @@
       "match_mode": "single_certificate",
       "publisher": "Sectigo",
       "reference_url": "https://ccadb.my.salesforce-sites.com/mozilla/PrintViewForCase?CaseNumber=00001215"
-    },
-    {
-      "id": "isrg-root-x1",
-      "name": "ISRG Root X1",
-      "url": "https://letsencrypt.org/certs/isrgrootx1.pem",
-      "format": "pem_or_der_certificate",
-      "expected_sha256": "96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
-      "match_mode": "single_certificate",
-      "publisher": "Internet Security Research Group",
-      "reference_url": "https://letsencrypt.org/certificates/"
-    },
-    {
-      "id": "amazon-root-ca-1",
-      "name": "Amazon Root CA 1",
-      "url": "https://www.amazontrust.com/repository/AmazonRootCA1.pem",
-      "format": "pem_or_der_certificate",
-      "expected_sha256": "8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e",
-      "match_mode": "single_certificate",
-      "publisher": "Amazon Trust Services",
-      "reference_url": "https://www.amazontrust.com/repository/cps-1.0.1.pdf"
-    },
-    {
-      "id": "sslcom-tls-rsa-root-2022",
-      "name": "SSL.com TLS RSA Root CA 2022",
-      "url": "https://repo-certs.ssl.com/repo/certs/SSLcom-TLS-Root-2022-RSA.pem",
-      "format": "pem_or_der_certificate",
-      "expected_sha256": "8faf7d2e2cb4709bb8e0b33666bf75a5dd45b5de480f8ea8d4bfe6bebc17f2ed",
-      "match_mode": "single_certificate",
-      "publisher": "SSL.com",
-      "reference_url": "https://www.ssl.com/repository/"
     }
   ]
 }

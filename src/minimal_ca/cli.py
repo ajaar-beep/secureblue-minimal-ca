@@ -57,6 +57,9 @@ def main() -> None:
     )
     targets_parser.add_argument("--targets", type=Path, required=True)
     targets_parser.add_argument("--out-dir", type=Path, required=True)
+    trust_mode = targets_parser.add_mutually_exclusive_group()
+    trust_mode.add_argument("--trust-bundle", type=Path)
+    trust_mode.add_argument("--empty-trust-store", action="store_true")
 
     roots_parser = subparsers.add_parser(
         "fetch-google-roots", help="Fingerprint Google's published root bundle"
@@ -68,6 +71,7 @@ def main() -> None:
     )
     source_parser.add_argument("--manifest", type=Path, required=True)
     source_parser.add_argument("--out", type=Path, required=True)
+    source_parser.add_argument("--bundle-out", type=Path)
 
     analysis_parser = subparsers.add_parser(
         "analyze-anchors", help="Consolidate observed trust anchors; never approves them"
@@ -89,7 +93,11 @@ def main() -> None:
         }
         for hostname in load_hostnames(args.targets):
             try:
-                report = probe_tls(hostname)
+                report = probe_tls(
+                    hostname,
+                    trust_bundle=str(args.trust_bundle) if args.trust_bundle else None,
+                    empty_trust_store=args.empty_trust_store,
+                )
             except Exception as exc:
                 report = {
                     "schema_version": 1,
@@ -116,7 +124,7 @@ def main() -> None:
     elif args.command == "fetch-google-roots":
         payload = fetch_google_roots()
     elif args.command == "verify-root-sources":
-        payload = verify_root_sources(args.manifest)
+        payload = verify_root_sources(args.manifest, bundle_path=args.bundle_out)
     elif args.command == "analyze-anchors":
         payload = analyze_anchor_observations(args.tls_reports, args.google_roots)
     else:

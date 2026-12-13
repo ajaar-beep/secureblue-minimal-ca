@@ -92,3 +92,17 @@ def test_environment_metadata_labels_self_hosted_runner(monkeypatch):
     assert result["geographic_location"] == "eu-central-1"
     assert result["geographic_location_verified"] is True
     assert result["github_runner_environment"] == "self-hosted"
+
+
+def test_empty_trust_store_does_not_load_native_roots(monkeypatch):
+    from unittest.mock import Mock
+    monkeypatch.setattr("minimal_ca.tls_probe.crypto.load_certificate", lambda *_: Mock())
+    monkeypatch.setattr("minimal_ca.tls_probe.crypto.X509Store", Mock(return_value=Mock()))
+    monkeypatch.setattr("minimal_ca.tls_probe.crypto.X509StoreContext", Mock(side_effect=RuntimeError("untrusted")))
+    native = Mock(side_effect=AssertionError("native trust store must not be loaded"))
+    monkeypatch.setattr("minimal_ca.tls_probe._load_native_trust_store", native)
+
+    result = _verify_and_identify_anchor([b"leaf"], empty_trust_store=True)
+
+    assert result["verified"] is False
+    native.assert_not_called()
