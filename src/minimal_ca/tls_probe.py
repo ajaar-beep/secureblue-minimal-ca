@@ -7,7 +7,6 @@ import re
 import shutil
 import ssl
 import subprocess
-import sys
 from datetime import datetime, timezone
 from typing import Any
 
@@ -60,45 +59,43 @@ def _load_native_trust_store(store: crypto.X509Store) -> dict[str, Any]:
     system = platform.system()
     if system == "Windows":
         if not hasattr(ssl, "enum_certificates"):
-            raise RuntimeError("Python cannot enumerate the Windows certificate stores")
+            raise RuntimeError("Python cannot enumerate the Windows certificate store")
         seen: set[str] = set()
         added = 0
-        for store_name in ("ROOT", "CA"):
-            for cert_bytes, encoding, _trust in ssl.enum_certificates(store_name):
-                if encoding != "x509_asn":
-                    continue
-                cert = crypto.load_certificate(crypto.FILETYPE_ASN1, cert_bytes)
-                fingerprint = cert.to_cryptography().fingerprint(hashes.SHA256()).hex()
-                if fingerprint not in seen:
-                    store.add_cert(cert)
-                    seen.add(fingerprint)
-                    added += 1
+        # Import only ROOT, not CA: the CA store commonly contains intermediates.
+        for cert_bytes, encoding, _trust in ssl.enum_certificates("ROOT"):
+            if encoding != "x509_asn":
+                continue
+            cert = crypto.load_certificate(crypto.FILETYPE_ASN1, cert_bytes)
+            fingerprint = cert.to_cryptography().fingerprint(hashes.SHA256()).hex()
+            if fingerprint not in seen:
+                store.add_cert(cert)
+                seen.add(fingerprint)
+                added += 1
         if not added:
-            raise RuntimeError("No certificates could be imported from Windows ROOT/CA stores")
-        return {"source": "Windows ROOT and CA certificate stores", "certificates_loaded": added}
+            raise RuntimeError("No certificates could be imported from the Windows ROOT store")
+        return {"source": "Windows ROOT certificate store", "certificates_loaded": added}
 
     if system == "Darwin":
-        seen: set[str] = set()
-        added = 0
-        keychains = [
-            "/System/Library/Keychains/SystemRootCertificates.keychain",
-            "/Library/Keychains/System.keychain",
-        ]
-        for keychain in keychains:
-            if not os.path.exists(keychain):
-                continue
-            result = subprocess.run(
-                ["security", "find-certificate", "-a", "-p", keychain],
-                capture_output=True,
-                check=False,
+        keychain = "/System/Library/Keychains/SystemRootCertificates.keychain"
+        if not os.path.exists(keychain):
+            raise RuntimeError(f"macOS system root keychain not found: {keychain}")
+        result = subprocess.run(
+            ["security", "find-certificate", "-a", "-p", keychain],
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                "Could not enumerate macOS system root certificates: "
+                + result.stderr.decode("utf-8", errors="replace")
             )
-            if result.returncode == 0:
-                added += _add_pem_certificates(store, result.stdout, seen)
+        added = _add_pem_certificates(store, result.stdout, set())
         if not added:
-            raise RuntimeError("Could not import certificates from macOS system keychains")
+            raise RuntimeError("No certificates imported from macOS system root keychain")
         return {
-            "source": "macOS SystemRootCertificates and System keychains",
-            "keychains": keychains,
+            "source": "macOS SystemRootCertificates keychain",
+            "keychain": keychain,
             "certificates_loaded": added,
         }
 
@@ -135,7 +132,7 @@ def _cert_summary(pem: bytes, position: int) -> dict[str, Any]:
 
 
 def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
-    """Build a verified path using this platform's native trust store."""
+    """Build a verified path using this platform's native root trust store."""
     if not cert_pems:
         return {"verified": False, "error": "No server certificates were captured"}
     try:
