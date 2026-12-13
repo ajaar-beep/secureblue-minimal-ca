@@ -172,9 +172,15 @@ def _verify_and_identify_anchor(cert_pems: list[bytes], trust_bundle: str | None
             },
         }
     except Exception as exc:
+        if trust_bundle:
+            trust_store_info = {"source": "explicit candidate bundle", "bundle": trust_bundle}
+        elif empty_trust_store:
+            trust_store_info = {"source": "explicitly empty trust store", "certificates_loaded": 0}
+        else:
+            trust_store_info = {"source": f"{platform.system()} native trust store"}
         return {
             "verified": False,
-            "trust_store": {"source": f"{platform.system()} native trust store"},
+            "trust_store": trust_store_info,
             "error": f"{type(exc).__name__}: {exc}",
         }
 
