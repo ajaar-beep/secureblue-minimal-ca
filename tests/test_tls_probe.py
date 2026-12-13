@@ -2,7 +2,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from minimal_ca.tls_probe import probe_tls, _verify_and_identify_anchor
+from minimal_ca.tls_probe import probe_tls, _verify_and_identify_anchor, collect_environment_metadata
 
 
 def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
@@ -19,6 +19,8 @@ def test_probe_records_presented_chain_without_claiming_root(monkeypatch):
         "dns_subject_alt_names": ["example.com"],
         "pem": pem.decode(),
     }
+    monkeypatch.setattr("minimal_ca.tls_probe.platform.system", lambda: "Linux")
+    monkeypatch.setattr("minimal_ca.tls_probe.collect_environment_metadata", lambda: {})
     monkeypatch.setattr("minimal_ca.tls_probe.shutil.which", lambda _: "/usr/bin/openssl")
     monkeypatch.setattr("minimal_ca.tls_probe._cert_summary", lambda p, i: cert)
     run = Mock()
@@ -42,12 +44,13 @@ def test_anchor_verification_reports_failure_for_invalid_chain():
     assert "error" in result
 
 
+@patch("minimal_ca.tls_probe.platform.system", return_value="Linux")
 @patch("minimal_ca.tls_probe.ssl.get_default_verify_paths")
 @patch("minimal_ca.tls_probe.crypto.X509StoreContext")
 @patch("minimal_ca.tls_probe.crypto.X509Store")
 @patch("minimal_ca.tls_probe.crypto.load_certificate")
 def test_anchor_verification_loads_python_default_paths(
-    mock_load, mock_store_class, mock_context_class, mock_defaults
+    mock_load, mock_store_class, mock_context_class, mock_defaults, _mock_system
 ):
     mock_defaults.return_value = Mock(cafile="/etc/ssl/certs/ca-certificates.crt", capath="/etc/ssl/certs")
     store = Mock()
@@ -61,9 +64,8 @@ def test_anchor_verification_loads_python_default_paths(
     anchor.issuer.rfc4514_string.return_value = "CN=Root"
     anchor.serial_number = 1
     anchor.fingerprint.return_value = b"f" * 32
-    chain = [anchor_cert]
     context = Mock()
-    context.get_verified_chain.return_value = chain
+    context.get_verified_chain.return_value = [anchor_cert]
     mock_context_class.return_value = context
 
     result = _verify_and_identify_anchor([b"leaf pem"])
@@ -73,3 +75,20 @@ def test_anchor_verification_loads_python_default_paths(
     store.load_locations.assert_called_once_with(
         "/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/certs"
     )
+
+
+
+def test_environment_metadata_labels_self_hosted_runner(monkeypatch):
+    monkeypatch.setenv("RUNNER_OS", "Linux")
+    monkeypatch.setenv("RUNNER_ARCH", "X64")
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "self-hosted")
+    monkeypatch.setenv("MINIMAL_CA_VANTAGE_LABEL", "eu-central-lab")
+    monkeypatch.setenv("MINIMAL_CA_VANTAGE_LOCATION", "eu-central-1")
+    monkeypatch.setenv("MINIMAL_CA_VANTAGE_LOCATION_VERIFIED", "true")
+
+    result = collect_environment_metadata()
+
+    assert result["vantage_label"] == "eu-central-lab"
+    assert result["geographic_location"] == "eu-central-1"
+    assert result["geographic_location_verified"] is True
+    assert result["github_runner_environment"] == "self-hosted"

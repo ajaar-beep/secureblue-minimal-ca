@@ -1,0 +1,10 @@
+version: 1
+# Small representative CT sample. CT is issuance evidence, not trust-anchor evidence.
+# Keep CT lookups limited; TLS probing covers the full service inventory separately.
+targets:
+  - id: google
+    hostnames: [google.com]
+  - id: github
+    hostnames: [github.com]
+  - id: github-container-registry
+    hostnames: [ghcr.io]
