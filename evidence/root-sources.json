@@ -25,7 +25,7 @@
     {
       "id": "sectigo-server-e46",
       "name": "Sectigo Public Server Authentication Root E46",
-      "url": "https://crt.sectigo.com/SectigoPublicServerAuthenticationRootE46.crt",
+      "url": "https://secure.sectigo.com/products/download/cacert/SectigoPublicServerAuthenticationRootE46.crt",
       "format": "pem_or_der_certificate",
       "expected_sha256": "c90f26f0fb1b4018b22227519b5ca2b53e2ca5b3be5cf18efe1bef47380c5383",
       "match_mode": "single_certificate",
@@ -75,7 +75,7 @@
     {
       "id": "sectigo-server-r46",
       "name": "Sectigo Public Server Authentication Root R46",
-      "url": "https://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.crt",
+      "url": "https://secure.sectigo.com/products/download/cacert/SectigoPublicServerAuthenticationRootR46.crt",
       "format": "pem_or_der_certificate",
       "expected_sha256": "7bb647a62aeeac88bf257aa522d01ffea395e0ab45c73f93f65654ec38f25a06",
       "match_mode": "single_certificate",
