@@ -10,7 +10,8 @@ import yaml
 from .anchor_analysis import analyze_anchor_observations
 from .ct import collect_observations
 from .root_bundle import fetch_google_roots
-from .tls_probe import probe_tls
+from .root_sources import verify_root_sources
+from .tls_probe import probe_tls, collect_environment_metadata
 
 
 def write_json(path: Path, payload: dict) -> None:
@@ -50,10 +51,22 @@ def main() -> None:
     tls_parser.add_argument("--port", type=int, default=443)
     tls_parser.add_argument("--out", type=Path, required=True)
 
+    targets_parser = subparsers.add_parser(
+        "probe-targets", help="Probe every hostname in the service inventory"
+    )
+    targets_parser.add_argument("--targets", type=Path, required=True)
+    targets_parser.add_argument("--out-dir", type=Path, required=True)
+
     roots_parser = subparsers.add_parser(
         "fetch-google-roots", help="Fingerprint Google's published root bundle"
     )
     roots_parser.add_argument("--out", type=Path, required=True)
+
+    source_parser = subparsers.add_parser(
+        "verify-root-sources", help="Fetch authoritative root certificates and compare fingerprints"
+    )
+    source_parser.add_argument("--manifest", type=Path, required=True)
+    source_parser.add_argument("--out", type=Path, required=True)
 
     analysis_parser = subparsers.add_parser(
         "analyze-anchors", help="Consolidate observed trust anchors; never approves them"
@@ -67,8 +80,36 @@ def main() -> None:
         payload = collect_observations(load_hostnames(args.targets))
     elif args.command == "probe-tls":
         payload = probe_tls(args.host, args.port)
+    elif args.command == "probe-targets":
+        payload = {"schema_version": 1, "environment": collect_environment_metadata(), "results": []}
+        for hostname in load_hostnames(args.targets):
+            try:
+                report = probe_tls(hostname)
+            except Exception as exc:
+                report = {
+                    "schema_version": 1,
+                    "observed_at": __import__("datetime").datetime.now(
+                        __import__("datetime").timezone.utc
+                    ).isoformat(),
+                    "hostname": hostname,
+                    "vantage": collect_environment_metadata(),
+                    "server_sent_certificate_count": 0,
+                    "server_sent_certificates": [],
+                    "path_validation": {"verified": False, "error": f"{type(exc).__name__}: {exc}"},
+                }
+            output = args.out_dir / f"tls-{hostname.replace('.', '_')}.json"
+            write_json(output, report)
+            payload["results"].append({
+                "hostname": hostname,
+                "report": str(output),
+                "path_verified": report.get("path_validation", {}).get("verified", False),
+            })
+        payload["successful_hosts"] = sum(x["path_verified"] for x in payload["results"])
+        payload["failed_hosts"] = len(payload["results"]) - payload["successful_hosts"]
     elif args.command == "fetch-google-roots":
         payload = fetch_google_roots()
+    elif args.command == "verify-root-sources":
+        payload = verify_root_sources(args.manifest)
     elif args.command == "analyze-anchors":
         payload = analyze_anchor_observations(args.tls_reports, args.google_roots)
     else:
