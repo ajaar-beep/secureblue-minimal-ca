@@ -2,17 +2,20 @@ name: CA research observations
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   workflow_dispatch:
-  schedule:
-    - cron: "23 5 * * 1"
 
 permissions:
   contents: read
 
 jobs:
   collect-research:
-    runs-on: ubuntu-latest
+    name: Research on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -26,22 +29,33 @@ jobs:
           pip install '.[dev]'
       - name: Run tests
         run: pytest
-      - name: Collect CT observations (best effort)
+      - name: Collect CT observations (Ubuntu only; best effort)
+        if: runner.os == 'Linux'
+        continue-on-error: true
         run: |
           python -m minimal_ca.cli collect-ct --targets targets/services.yaml --out reports/ct-observations.json
-      - name: Probe public TLS endpoints
+      - name: Probe all configured TLS endpoints
         run: |
-          python -m minimal_ca.cli probe-tls --host google.com --out reports/tls-google.com.json
-          python -m minimal_ca.cli probe-tls --host www.google.com --out reports/tls-www.google.com.json
-          python -m minimal_ca.cli probe-tls --host ghcr.io --out reports/tls-ghcr.io.json
-      - name: Fingerprint Google-published root bundle
+          python -m minimal_ca.cli probe-targets --targets targets/services.yaml --out-dir reports/tls
+      - name: Fingerprint Google-published root bundle (Ubuntu only)
+        if: runner.os == 'Linux'
         run: |
           python -m minimal_ca.cli fetch-google-roots --out reports/google-roots.json
-      - name: Analyze observed trust anchors
+      - name: Verify observed roots against publisher sources (Ubuntu only)
+        if: runner.os == 'Linux'
         run: |
-          python -m minimal_ca.cli analyze-anchors --tls-reports reports/tls-google.com.json reports/tls-www.google.com.json reports/tls-ghcr.io.json --google-roots reports/google-roots.json --out reports/anchor-observations.json
+          python -m minimal_ca.cli verify-root-sources --manifest evidence/root-sources.json --out reports/root-source-verification.json
+      - name: Analyze observed trust anchors
+        shell: bash
+        run: |
+          if [ -f reports/google-roots.json ]; then
+            python -m minimal_ca.cli analyze-anchors --tls-reports reports/tls/*.json --google-roots reports/google-roots.json --out reports/anchor-observations.json
+          else
+            python -m minimal_ca.cli analyze-anchors --tls-reports reports/tls/*.json --out reports/anchor-observations.json
+          fi
       - name: Upload observations
         uses: actions/upload-artifact@v4
         with:
-          name: ca-research-observations
-          path: reports/*.json
+          name: ca-research-observations-${{ runner.os }}-${{ runner.arch }}
+          path: reports/**/*.json
+          if-no-files-found: error
