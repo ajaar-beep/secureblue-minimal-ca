@@ -39,7 +39,7 @@ The macOS matrix artifact validated all 26 configured hostnames and identified 1
 
 GitHub-hosted Ubuntu and macOS jobs provide different OS trust-store observations. They are not guaranteed to run in different geographic regions. The workflow does not claim that they are independent geographic vantage points.
 
-Operators can run the collector from separately administered locations and set MINIMAL_CA_VANTAGE_LABEL to a truthful label. Geographic provenance should be supported by runner/operator records, not inferred from IP geolocation alone.
+Operators can run the collector from separately administered locations and set MINIMAL_CA_VANTAGE_LABEL to a truthful label. An optional manual workflow job is prepared for a dedicated self-hosted Linux x64 runner carrying the ca-research label; its location and provenance fields are supplied at dispatch. Geographic provenance should be supported by runner/operator records, not inferred from IP geolocation alone. Do not register an untrusted or shared runner for this workflow.
 
 This project does not schedule periodic repeat observations. Runs occur on main-branch pushes, pull-request updates, or manual dispatch. This avoids treating repeated observations from the same runner as geographic diversity.
 
