@@ -36,7 +36,7 @@ jobs:
       - name: Run tests
         run: pytest
       - name: Collect CT observations (Ubuntu only; best effort)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.event_name != 'pull_request'
         continue-on-error: true
         run: |
           python -m minimal_ca.cli collect-ct --targets targets/ct-services.yaml --out reports/ct-observations.json
