@@ -61,11 +61,7 @@ Do not label a location based on guesswork. Preserve raw reports and metadata fr
 
 ## Root-source verification
 
-Current observed candidates are listed in policies/candidate-roots.json. Their exact SHA-256 fingerprints were compared with:
-- Google's official published root bundle / GTS repository for GTS Root R4.
-- Sectigo's official certificate download, with identity/fingerprint corroborated by Mozilla's CCADB root record for Sectigo Public Server Authentication Root R46.
-
-The automated verifier fetches publisher certificates and computes SHA-256 over certificate DER. A match verifies certificate identity; it does not approve the root or prove that it is needed by every endpoint. See evidence/root-sources.json.
+Current observed candidates are listed in policies/candidate-roots.json with fingerprints calculated from the observed trust-anchor certificates. evidence/root-sources.json maps all 11 macOS-observed anchors to publisher-hosted certificate sources and expected SHA-256 values drawn from publisher/root-program references. The automated verifier fetches those certificates and computes SHA-256 over certificate DER. Its latest CI artifact must be reviewed to confirm which sources matched, were unavailable, or mismatched. A match verifies certificate identity; it does not approve the root or prove that it is needed by every endpoint.
 
 Google explicitly warns that its certificate chains are dynamic and advises applications connecting to Google services to keep the complete, regularly updated GTS CA bundle current rather than pinning a single root: https://pki.goog/faq/ and https://developers.google.com/public-key-infrastructure/faq/ca-hierarchy.
 
@@ -85,7 +81,8 @@ Google explicitly warns that its certificate chains are dynamic and advises appl
 - [x] TLS chain capture and trust-anchor identification on Linux.
 - [x] Multi-platform Linux/macOS observation workflow and environment metadata.
 - [x] Expand initial service endpoint inventory.
-- [x] Verify observed candidate fingerprints against authoritative certificate sources.
+- [x] Implement publisher-source certificate fetching and exact fingerprint verification.
+- [ ] Complete and review the 11-candidate publisher-source verification run.
 - [ ] Add independently operated geographic vantage points and validate their provenance.
 - [ ] Expand service-specific dependency discovery and alternate-chain analysis.
 - [ ] Review candidates against applicable root-program status, distrust, and revocation information.
