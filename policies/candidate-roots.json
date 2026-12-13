@@ -1,5 +1,32 @@
 {
   "schema_version": 1,
   "description": "Unapproved research candidates. Presence here does not imply trust.",
-  "roots": []
+  "roots": [
+    {
+      "name": "GTS Root R4",
+      "subject": "CN=GTS Root R4,O=Google Trust Services LLC,C=US",
+      "sha256_fingerprint": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d",
+      "status": "candidate_unapproved",
+      "observed_for": ["google.com", "www.google.com"],
+      "observed_vantage": "GitHub-hosted Ubuntu runner",
+      "authoritative_source": "https://pki.goog/roots.pem",
+      "authoritative_fingerprint_reference": "https://pki.goog/repo/cps/5.18/GTS-CPS.html",
+      "source_verification_method": "Fetch publisher bundle and compare SHA-256 of DER certificate bytes",
+      "approval": false,
+      "notes": "Observed path on one runner only. Google advises clients connecting to Google services to maintain its regularly updated complete CA bundle; this single observed root must not be treated as a sufficient Google allowlist."
+    },
+    {
+      "name": "Sectigo Public Server Authentication Root R46",
+      "subject": "CN=Sectigo Public Server Authentication Root R46,O=Sectigo Limited,C=GB",
+      "sha256_fingerprint": "7bb647a62aeeac88bf257aa522d01ffea395e0ab45c73f93f65654ec38f25a06",
+      "status": "candidate_unapproved",
+      "observed_for": ["ghcr.io"],
+      "observed_vantage": "GitHub-hosted Ubuntu runner",
+      "authoritative_source": "https://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.crt",
+      "authoritative_fingerprint_reference": "https://ccadb.my.salesforce-sites.com/mozilla/PrintViewForCase?CaseNumber=00001215",
+      "source_verification_method": "Fetch publisher certificate and compare SHA-256 of DER certificate bytes; corroborate with Mozilla CCADB root record",
+      "approval": false,
+      "notes": "Observed path on one runner only. CCADB records this root as included in Mozilla's root program; this is not evidence that every platform or GitHub endpoint uses this path."
+    }
+  ]
 }
