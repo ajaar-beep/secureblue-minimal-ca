@@ -26,7 +26,7 @@ def collect_environment_metadata() -> dict[str, Any]:
     return {
         "os": platform.system(),
         "os_release": platform.release(),
-        "platform": platform.platform(),
+        "platform": f"{platform.system()}-{platform.release()}-{platform.machine()}",
         "architecture": platform.machine(),
         "python_version": platform.python_version(),
         "python_implementation": platform.python_implementation(),
