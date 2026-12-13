@@ -1,0 +1,24 @@
+version: 1
+# CT is supplementary issuance evidence, not trust-anchor evidence.
+# Keep this list to representative service domains to avoid redundant crt.sh queries.
+targets:
+  - id: google
+    hostnames: [google.com]
+  - id: github
+    hostnames: [github.com]
+  - id: docker
+    hostnames: [docker.io]
+  - id: fedora
+    hostnames: [fedoraproject.org]
+  - id: flathub
+    hostnames: [flathub.org]
+  - id: quad9
+    hostnames: [quad9.net]
+  - id: adguard
+    hostnames: [adguard-dns.com]
+  - id: wikipedia
+    hostnames: [wikipedia.org]
+  - id: youtube
+    hostnames: [youtube.com]
+  - id: ssl-com
+    hostnames: [ssl.com]
