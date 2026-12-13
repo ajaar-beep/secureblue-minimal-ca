@@ -1,17 +1,14 @@
-version: 2
-# Scoped initial inventory, not an exhaustive dependency list.
-# Hostnames are explicit so each TLS observation can be reviewed and reproduced.
+version: 3
+# First Secureblue baseline only. Expand after this set is validated.
 targets:
-  - id: google
-    description: Google Search and core web endpoints
-    discovery_status: initial
+  - id: fedora-secureblue-updates
+    description: Fedora repository and mirror discovery/download endpoints
     hostnames:
-      - google.com
-      - www.google.com
-      - accounts.google.com
-  - id: github
-    description: GitHub web, API, raw content, archive, and container registry endpoints
-    discovery_status: initial
+      - mirrors.fedoraproject.org
+      - download.fedoraproject.org
+      - dl.fedoraproject.org
+  - id: github-and-ghcr
+    description: GitHub web/API and GitHub Container Registry
     hostnames:
       - github.com
       - api.github.com
@@ -19,52 +16,8 @@ targets:
       - objects.githubusercontent.com
       - codeload.github.com
       - ghcr.io
-  - id: docker-hub
-    description: Docker Hub authentication, registry, and image delivery endpoints
-    discovery_status: initial
-    hostnames:
-      - auth.docker.io
-      - registry-1.docker.io
-      - production.cloudflare.docker.com
-  - id: fedora
-    description: Fedora mirror discovery and download endpoints; actual mirror hosts vary
-    discovery_status: initial
-    hostnames:
-      - mirrors.fedoraproject.org
-      - download.fedoraproject.org
-      - dl.fedoraproject.org
   - id: flathub
-    description: Flathub website and repository/download endpoint
-    discovery_status: initial
+    description: Flathub repository and download endpoints
     hostnames:
       - flathub.org
       - dl.flathub.org
-  - id: quad9
-    description: Quad9 DNS-over-HTTPS endpoint
-    discovery_status: initial
-    hostnames:
-      - dns.quad9.net
-  - id: adguard-dns
-    description: AdGuard DNS-over-HTTPS endpoint
-    discovery_status: initial
-    hostnames:
-      - dns.adguard-dns.com
-  - id: wikipedia
-    description: Wikipedia article and Wikimedia upload delivery
-    discovery_status: initial
-    hostnames:
-      - en.wikipedia.org
-      - upload.wikimedia.org
-  - id: youtube
-    description: YouTube web, image, and player API endpoints; media delivery hosts are dynamic
-    discovery_status: initial
-    hostnames:
-      - www.youtube.com
-      - i.ytimg.com
-      - youtubei.googleapis.com
-  - id: ssl-com
-    description: SSL.com public website and account endpoint
-    discovery_status: initial
-    hostnames:
-      - www.ssl.com
-      - secure.ssl.com
