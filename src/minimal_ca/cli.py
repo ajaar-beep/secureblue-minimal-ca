@@ -112,6 +112,7 @@ def main() -> None:
             })
         payload["successful_hosts"] = sum(x["path_verified"] for x in payload["results"])
         payload["failed_hosts"] = len(payload["results"]) - payload["successful_hosts"]
+        args.out = args.out_dir.parent / "probe-summary.json"
     elif args.command == "fetch-google-roots":
         payload = fetch_google_roots()
     elif args.command == "verify-root-sources":
