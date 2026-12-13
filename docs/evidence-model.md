@@ -33,7 +33,7 @@ The initial GitHub Actions artifact observed:
 - google.com and www.google.com validating to GTS Root R4, SHA-256 349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d.
 - ghcr.io validating to Sectigo Public Server Authentication Root R46, SHA-256 7bb647a62aeeac88bf257aa522d01ffea395e0ab45c73f93f65654ec38f25a06.
 
-The fingerprints match publisher/root-program references recorded in evidence/root-sources.json. Automated source retrieval is implemented separately from TLS observation. A matching fingerprint establishes certificate identity only; it is not an approval or proof of global necessity.
+The first macOS matrix artifact recorded 11 distinct trust anchors across 25 configured hostnames, with no unresolved path validations in that artifact. The fingerprints are recorded as unapproved candidates and mapped to publisher sources in evidence/root-sources.json. Automated source retrieval is implemented separately from TLS observation. A matching fingerprint establishes certificate identity only; it is not an approval or proof of global necessity.
 
 ## Platform and vantage scope
 
