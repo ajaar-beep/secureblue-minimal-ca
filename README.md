@@ -17,7 +17,7 @@ Research-first tooling to discover and verify the certificate-authority trust an
 
 ## Initial service inventory
 
-See targets/services.yaml. It includes endpoint sets for Google, GitHub, Docker Hub, Fedora, Flathub, Quad9, AdGuard DNS, Wikipedia/Wikimedia, YouTube, and SSL.com.
+See targets/services.yaml for the endpoint inventory and targets/ct-services.yaml for the smaller representative CT query set. The endpoint inventory includes endpoint sets for Google, GitHub, Docker Hub, Fedora, Flathub, Quad9, AdGuard DNS, Wikipedia/Wikimedia, YouTube, and SSL.com.
 
 This is an initial, reviewable endpoint inventory—not a claim that every dependency or CDN hostname has been discovered. Services may redirect, use dynamic CDN endpoints, or require additional API, authentication, update, and download hosts. Add hostnames only with a documented reason and source.
 
@@ -41,7 +41,7 @@ Requires Python 3.11+ and OpenSSL.
     . .venv/bin/activate
     pip install -e ".[dev]"
     pytest
-    minimal-ca collect-ct --targets targets/services.yaml --out reports/ct-observations.json
+    minimal-ca collect-ct --targets targets/ct-services.yaml --out reports/ct-observations.json
     minimal-ca probe-targets --targets targets/services.yaml --out-dir reports/tls
     minimal-ca fetch-google-roots --out reports/google-roots.json
     minimal-ca verify-root-sources --manifest evidence/root-sources.json --out reports/root-source-verification.json
