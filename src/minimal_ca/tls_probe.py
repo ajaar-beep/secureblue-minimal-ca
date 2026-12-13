@@ -136,7 +136,7 @@ def _cert_summary(pem: bytes, position: int) -> dict[str, Any]:
     }
 
 
-def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
+def _verify_and_identify_anchor(cert_pems: list[bytes], trust_bundle: str | None = None, empty_trust_store: bool = False) -> dict[str, Any]:
     """Build a verified path using this platform's native root trust store."""
     if not cert_pems:
         return {"verified": False, "error": "No server certificates were captured"}
@@ -146,7 +146,13 @@ def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
             crypto.load_certificate(crypto.FILETYPE_PEM, pem) for pem in cert_pems[1:]
         ]
         store = crypto.X509Store()
-        trust_store = _load_native_trust_store(store)
+        if trust_bundle:
+            store.load_locations(trust_bundle)
+            trust_store = {"source": "explicit candidate bundle", "bundle": trust_bundle}
+        elif empty_trust_store:
+            trust_store = {"source": "explicitly empty trust store", "certificates_loaded": 0}
+        else:
+            trust_store = _load_native_trust_store(store)
         context = crypto.X509StoreContext(store, leaf, intermediates)
         context.verify_certificate()
         chain = context.get_verified_chain()
@@ -173,7 +179,7 @@ def _verify_and_identify_anchor(cert_pems: list[bytes]) -> dict[str, Any]:
         }
 
 
-def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, Any]:
+def probe_tls(hostname: str, port: int = 443, timeout: int = 30, trust_bundle: str | None = None, empty_trust_store: bool = False) -> dict[str, Any]:
     """Run OpenSSL s_client and preserve the presented chain and selected anchor."""
     openssl = shutil.which("openssl")
     if not openssl:
@@ -183,6 +189,10 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
         "-servername", hostname, "-showcerts", "-verify", "10",
         "-verify_return_error", "-verify_hostname", hostname,
     ]
+    if empty_trust_store or trust_bundle:
+        command.extend(["-no-CAfile", "-no-CApath", "-no-CAstore"])
+        if trust_bundle:
+            command.extend(["-CAfile", trust_bundle])
     completed = subprocess.run(
         command, input=b"", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         timeout=timeout, check=False,
@@ -196,14 +206,14 @@ def probe_tls(hostname: str, port: int = 443, timeout: int = 30) -> dict[str, An
         "hostname": hostname,
         "port": port,
         "vantage": collect_environment_metadata(),
-        "tool": "OpenSSL s_client + pyOpenSSL native trust-store path validation",
+        "tool": "OpenSSL s_client + pyOpenSSL controlled trust-store path validation",
         "openssl_command_version": subprocess.run(
             [openssl, "version"], capture_output=True, text=True, check=True
         ).stdout.strip(),
         "openssl_hostname_and_chain_verification_exit_code": completed.returncode,
         "server_sent_certificate_count": len(certificates),
         "server_sent_certificates": certificates,
-        "path_validation": _verify_and_identify_anchor(cert_pems),
+        "path_validation": _verify_and_identify_anchor(cert_pems, trust_bundle, empty_trust_store),
         "stderr": completed.stderr.decode("utf-8", errors="replace")[-12000:],
         "limitations": [
             "This is one network vantage point and one observation time.",
