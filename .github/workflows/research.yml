@@ -2,7 +2,7 @@ name: CA research observations
 
 on:
   push:
-    branches: [main, research-matrix-v0.2]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
