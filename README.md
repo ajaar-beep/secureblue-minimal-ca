@@ -57,11 +57,11 @@ For a geographically independent observation, run the CLI on a machine in the de
 
     MINIMAL_CA_VANTAGE_LABEL="operator-runner-eu-west" minimal-ca probe-targets --targets targets/services.yaml --out-dir reports/tls-eu-west
 
-Do not label a location based on guesswork. Preserve raw reports and metadata from each vantage. This project intentionally has no scheduled repeat-observation job; collection is triggered by pushes or manually.
+Do not label a location based on guesswork. Preserve raw reports and metadata from each vantage. This project intentionally has no scheduled repeat-observation job; collection is triggered by main-branch pushes, pull-request updates, or manual dispatch.
 
 ## Root-source verification
 
-Current observed candidates are listed in policies/candidate-roots.json with fingerprints calculated from the observed trust-anchor certificates. evidence/root-sources.json maps all 11 macOS-observed anchors to publisher-hosted certificate sources and expected SHA-256 values drawn from publisher/root-program references. The automated verifier fetches those certificates and computes SHA-256 over certificate DER. Its latest CI artifact must be reviewed to confirm which sources matched, were unavailable, or mismatched. A match verifies certificate identity; it does not approve the root or prove that it is needed by every endpoint.
+Current observed candidates are listed in policies/candidate-roots.json with fingerprints calculated from the observed trust-anchor certificates. evidence/root-sources.json maps all 11 macOS-observed anchors to publisher-hosted certificate sources and expected SHA-256 values drawn from publisher/root-program references. The automated verifier fetched all 11 publisher certificates and confirmed exact SHA-256 matches over certificate DER in the successful Ubuntu matrix run. A match verifies certificate identity; it does not approve the root or prove that it is needed by every endpoint.
 
 Google explicitly warns that its certificate chains are dynamic and advises applications connecting to Google services to keep the complete, regularly updated GTS CA bundle current rather than pinning a single root: https://pki.goog/faq/ and https://developers.google.com/public-key-infrastructure/faq/ca-hierarchy.
 
@@ -78,11 +78,11 @@ Google explicitly warns that its certificate chains are dynamic and advises appl
 
 - [x] Research-only repository and policy separation.
 - [x] CT collection with retries and partial-result handling.
-- [x] TLS chain capture and trust-anchor identification on Linux.
+- [x] TLS chain capture and trust-anchor identification on Linux and macOS.
 - [x] Multi-platform Linux/macOS observation workflow and environment metadata.
 - [x] Expand initial service endpoint inventory.
 - [x] Implement publisher-source certificate fetching and exact fingerprint verification.
-- [ ] Complete and review the 11-candidate publisher-source verification run.
+- [x] Complete and review the 11-candidate publisher-source verification run.
 - [ ] Add independently operated geographic vantage points and validate their provenance.
 - [ ] Expand service-specific dependency discovery and alternate-chain analysis.
 - [ ] Review candidates against applicable root-program status, distrust, and revocation information.
