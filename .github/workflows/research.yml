@@ -39,7 +39,7 @@ jobs:
         if: runner.os == 'Linux'
         continue-on-error: true
         run: |
-          python -m minimal_ca.cli collect-ct --targets targets/services.yaml --out reports/ct-observations.json
+          python -m minimal_ca.cli collect-ct --targets targets/ct-services.yaml --out reports/ct-observations.json
       - name: Probe all configured TLS endpoints
         run: |
           python -m minimal_ca.cli probe-targets --targets targets/services.yaml --out-dir reports/tls
